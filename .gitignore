@@ -27,3 +27,7 @@ Thumbs.db
 
 #ppt
 epigrid.pdf
+
+# local AI handoff docs
+claude-explanation.md
+interview.md
