@@ -32,6 +32,7 @@ class AutopilotGoal:
     """Goal and search space specification for PolicyAutopilot."""
 
     target_hospital_days_reduction: float = 0.30
+    goal_metric: str = "hospital_days"  # "hospital_days" or "pollution"
     disruption_weight: float = 0.25
     n_candidates: int = 160
     top_k: int = 5

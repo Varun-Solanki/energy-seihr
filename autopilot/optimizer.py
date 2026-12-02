@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from autopilot.ensemble import EnsembleRunner, total_hospital_days
+from autopilot.ensemble import EnsembleRunner, compute_goal_metric, total_hospital_days
 from autopilot.schemas import (
     AutopilotGoal,
     AutopilotReport,
@@ -127,7 +127,7 @@ class PolicyAutopilot:
         # 1. Baseline run (no intervention)
         baseline_scenario = replace(base_scenario, policy_schedule=None)
         baseline_out = self.runner.run(baseline_scenario)
-        baseline_h_days = total_hospital_days(baseline_out.trajectory)
+        baseline_h_days = compute_goal_metric(baseline_out.trajectory, cfg.goal_metric)
         baseline_final_x = {
             r: float(baseline_out.trajectory[r].trajectory[-1, 5])
             for r in base_scenario.regions
@@ -140,7 +140,7 @@ class PolicyAutopilot:
         for idx, schedule in enumerate(schedules):
             cand_scenario = replace(base_scenario, policy_schedule=schedule)
             cand_out = self.runner.run(cand_scenario)
-            cand_h_days = total_hospital_days(cand_out.trajectory)
+            cand_h_days = compute_goal_metric(cand_out.trajectory, cfg.goal_metric)
             reduction = (baseline_h_days - cand_h_days) / baseline_h_days if baseline_h_days > 0 else 0.0
             disruption = self._compute_disruption_cost(schedule, cfg, horizon_days)
             score = self._score_candidate(reduction, disruption, cfg)
@@ -173,6 +173,7 @@ class PolicyAutopilot:
                 cand_scenario,
                 target_reduction=cfg.target_hospital_days_reduction,
                 config=ens_cfg,
+                goal_metric=cfg.goal_metric,
             )
             ranked.append(
                 RankedPolicy(

@@ -1,5 +1,6 @@
 from autopilot.ensemble import EnsembleRunner, total_hospital_days
 from autopilot.grounding import DynamicScenarioBuilder, GroundedScenarioResult, compute_coupling_matrix
+from autopilot.nl_parser import ParsedGoalQuery, parse_natural_language_goal
 from autopilot.optimizer import PolicyAutopilot
 from autopilot.plant_brief import (
     build_feasibility_suggestions,
@@ -26,6 +27,7 @@ __all__ = [
     "EnsembleResult",
     "EnsembleRunner",
     "GroundedScenarioResult",
+    "ParsedGoalQuery",
     "PolicyAutopilot",
     "RankedPolicy",
     "RegionFanChart",
@@ -38,6 +40,7 @@ __all__ = [
     "compute_coupling_matrix",
     "generate_all_plots",
     "load_top_operating_plants",
+    "parse_natural_language_goal",
     "print_autopilot_report",
     "total_hospital_days",
 ]

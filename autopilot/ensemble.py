@@ -29,6 +29,17 @@ def total_hospital_days(trajectories: dict[str, object]) -> float:
     return float(sum(np.sum(res.trajectory[:, 3]) for res in trajectories.values()))
 
 
+def total_pollution_exposure(trajectories: dict[str, object]) -> float:
+    """Sum X(t) (fossil/pollution intensity) across all regions and timesteps."""
+    return float(sum(np.sum(res.trajectory[:, 5]) for res in trajectories.values()))
+
+
+def compute_goal_metric(trajectories: dict[str, object], goal_metric: str = "hospital_days") -> float:
+    if goal_metric == "pollution":
+        return total_pollution_exposure(trajectories)
+    return total_hospital_days(trajectories)
+
+
 class EnsembleRunner:
     """Runs paired baseline vs. policy Monte Carlo ensembles over parameter priors."""
 
@@ -59,6 +70,7 @@ class EnsembleRunner:
         policy_scenario: Scenario,
         target_reduction: float = 0.30,
         config: UncertaintyConfig | None = None,
+        goal_metric: str = "hospital_days",
     ) -> EnsembleResult:
         cfg = config or UncertaintyConfig()
         rng = np.random.default_rng(cfg.seed)
@@ -85,8 +97,8 @@ class EnsembleRunner:
             if time_days is None:
                 time_days = base_out.trajectory[regions[0]].time
 
-            base_hd = total_hospital_days(base_out.trajectory)
-            pol_hd = total_hospital_days(pol_out.trajectory)
+            base_hd = compute_goal_metric(base_out.trajectory, goal_metric)
+            pol_hd = compute_goal_metric(pol_out.trajectory, goal_metric)
             reduction = (base_hd - pol_hd) / base_hd if base_hd > 0 else 0.0
 
             baseline_totals.append(base_hd)

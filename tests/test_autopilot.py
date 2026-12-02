@@ -14,6 +14,7 @@ from autopilot import (
     build_plant_impact_brief,
     compute_coupling_matrix,
     generate_all_plots,
+    parse_natural_language_goal,
     total_hospital_days,
 )
 from autopilot.plant_brief import CoalPlantSummary
@@ -180,6 +181,11 @@ def test_autopilot_search_tipping_point_and_plots(tmp_path) -> None:
     for p in saved:
         assert p.exists() and p.stat().st_size > 0
 
+    # Calling generate_all_plots a second time must create a new folder, not overwrite
+    saved_2 = generate_all_plots(report, [grid], output_dir=tmp_path)
+    assert saved_2[0].parent != saved[0].parent
+    assert all(p.exists() for p in saved) and all(p.exists() for p in saved_2)
+
 
 def test_openaq_normalize_and_dynamic_grounding(tmp_path) -> None:
     import json
@@ -283,3 +289,27 @@ def test_feasibility_suggestions_and_plant_brief() -> None:
     joined_opts = " ".join(up_alt["replacement_options"])
     assert "Hydro / Dam Dispatch" in joined_opts
     assert "Solar + 4h Battery Storage" in joined_opts
+
+
+def test_natural_language_goal_parser() -> None:
+    q1 = parse_natural_language_goal("cut hospital days by 25% in maharashtra in 1 year")
+    assert q1.regions == ["India_Maharashtra"]
+    assert q1.target_reduction == 0.25
+    assert q1.horizon_days == 365
+
+    q2 = parse_natural_language_goal("reduce hospitalizations 30 percent in uttar pradesh and delhi over 2 years with minimal disruption")
+    assert set(q2.regions) == {"India_UttarPradesh", "India_Delhi"}
+    assert q2.target_reduction == 0.30
+    assert q2.horizon_days == 730
+    assert q2.disruption_weight == 0.40
+
+    q3 = parse_natural_language_goal("fast action in yorkshire for 6 months")
+    assert q3.regions == ["UK_Yorkshire"]
+    assert q3.horizon_days == 180
+    assert q3.disruption_weight == 0.15
+
+    q4 = parse_natural_language_goal("reduce pollution in India by 12% in 9 months")
+    assert len(q4.regions) == 6 and all(r.startswith("India_") for r in q4.regions)
+    assert q4.target_reduction == 0.12
+    assert q4.horizon_days == 270
+    assert q4.goal_metric == "pollution"

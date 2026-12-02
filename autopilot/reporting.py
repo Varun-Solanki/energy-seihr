@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import json
 from pathlib import Path
 from typing import Iterable
@@ -89,7 +89,8 @@ def print_autopilot_report(
     print(f"\n{sep}")
     print("  EPIGRID POLICY AUTOPILOT  |  INVERSE POLICY SEARCH & UNCERTAINTY REPORT")
     print(sep)
-    print(f"  Target Goal       : Cut cumulative hospital-days by >= {g.target_hospital_days_reduction * 100:.1f}%")
+    metric_label = "pollution / fossil intensity X(t)" if g.goal_metric == "pollution" else "cumulative hospital-days"
+    print(f"  Target Goal       : Cut {metric_label} by >= {g.target_hospital_days_reduction * 100:.1f}%")
     print(f"  Horizon           : {report.horizon_days} days")
     print(f"  Regions           : {', '.join(report.regions)}")
     print(f"  Search Budget     : {g.n_candidates} candidate policies | Top-{g.top_k} verified x {ens_n} worlds")
@@ -141,11 +142,19 @@ def print_autopilot_report(
         best = report.ranked_policies[0]
         print(f"\n[2] RECOMMENDED POLICY SCHEDULE ({best.policy_id})")
         if best.ensemble:
+            if g.goal_metric == "pollution":
+                metric_line = (
+                    f"P50 Pollution-Days (sum X): {best.ensemble.baseline_hospital_days_p50:,.1f} -> "
+                    f"{best.ensemble.policy_hospital_days_p50:,.1f}"
+                )
+            else:
+                metric_line = (
+                    f"P50 Hospital-Days: {best.ensemble.baseline_hospital_days_p50:,.0f} -> "
+                    f"{best.ensemble.policy_hospital_days_p50:,.0f}"
+                )
             print(
                 f"  Confidence: Robust in {best.ensemble.robustness_score * 100:.1f}% of plausible worlds "
-                f"({best.ensemble.n_runs} Monte Carlo runs) | "
-                f"P50 Hospital-Days: {best.ensemble.baseline_hospital_days_p50:,.0f} -> "
-                f"{best.ensemble.policy_hospital_days_p50:,.0f}"
+                f"({best.ensemble.n_runs} Monte Carlo runs) | {metric_line}"
             )
         r_hdr = (
             f"  {'Region':<22} {'Start Day':>10} {'Ramp(d)':>8} "
@@ -230,7 +239,7 @@ def plot_ensemble_fanchart(report: AutopilotReport, output_path: Path) -> Path:
     """Plot P10-P90 uncertainty fan charts for H(t) and X(t) of the top policy."""
     best = report.ranked_policies[0]
     assert best.ensemble is not None
-    regions = report.regions
+    regions = report.regions[:4]
     n_reg = len(regions)
 
     fig, axes = plt.subplots(n_reg, 2, figsize=(13, 4.2 * n_reg), squeeze=False)
@@ -366,6 +375,7 @@ def plot_intervention_timeline(report: AutopilotReport, output_path: Path) -> Pa
 
 def plot_tipping_point_heatmaps(grids: list[TippingPointGrid], output_path: Path) -> Path:
     """2D heatmap of final fossil dependency X(T) across x0 and kappa."""
+    grids = grids[:4]
     n = len(grids)
     fig, axes = plt.subplots(1, n, figsize=(6.2 * n, 5.0), squeeze=False)
 
@@ -456,14 +466,30 @@ def save_report_json(report: AutopilotReport, output_path: Path) -> Path:
     return output_path
 
 
+def _next_run_dir(base_dir: Path, regions: list[str]) -> Path:
+    """Create a unique timestamped run folder so previous outputs are never overwritten."""
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    slug = "_".join(r.replace("India_", "").replace("UK_", "") for r in regions[:2]) or "run"
+    if len(regions) > 2:
+        slug = f"{slug}_plus{len(regions) - 2}"
+    candidate = base_dir / f"run_{stamp}_{slug}"
+    suffix = 2
+    while candidate.exists():
+        candidate = base_dir / f"run_{stamp}_{slug}_{suffix}"
+        suffix += 1
+    candidate.mkdir(parents=True, exist_ok=True)
+    return candidate
+
+
 def generate_all_plots(
     report: AutopilotReport,
     tipping_grids: list[TippingPointGrid] | None = None,
     output_dir: Path | str = "outputs/autopilot",
 ) -> list[Path]:
-    """Generate all Autopilot charts and JSON summary into output_dir."""
-    out_dir = Path(output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    """Generate all Autopilot charts and JSON summary into a unique run folder under output_dir."""
+    base_dir = Path(output_dir)
+    base_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = _next_run_dir(base_dir, report.regions)
 
     saved: list[Path] = []
     if report.ranked_policies and report.ranked_policies[0].ensemble is not None:
