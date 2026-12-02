@@ -13,6 +13,22 @@ from core.parameters import ModelParameters
 
 
 @dataclass(frozen=True)
+class PolicyIntervention:
+    """Optional time-dependent decarbonization intervention for a region."""
+    start_day: float = 0.0
+    ramp_days: float = 30.0
+    kappa_boost: float = 0.0
+    lambda_boost: float = 0.0
+
+    def active_weight(self, t: float) -> float:
+        if t < self.start_day:
+            return 0.0
+        if self.ramp_days <= 0.0:
+            return 1.0
+        return float(min(1.0, (t - self.start_day) / self.ramp_days))
+
+
+@dataclass(frozen=True)
 class Scenario:
     """Scenario descriptor for simulation runner."""
     description: str
@@ -21,6 +37,7 @@ class Scenario:
     regions: list[str]  # e.g., ["UK_Yorkshire", "UK_SouthEast"]
     parameters: dict[str, ModelParameters]  # region -> params
     coupling_matrix: dict[tuple[str, str], float] = None  # (region_from, region_to) -> coupling strength
+    policy_schedule: dict[str, PolicyIntervention] | None = None  # region -> timed intervention
 
 
 @dataclass(frozen=True)
@@ -68,6 +85,7 @@ class SimulationRunner:
         
         # Build coupling matrix if not provided
         coupling_matrix = scenario.coupling_matrix or {}
+        policy_schedule = scenario.policy_schedule or {}
         
         initial_state = np.concatenate(
             [
@@ -83,6 +101,7 @@ class SimulationRunner:
                 scenario.regions,
                 scenario.parameters,
                 coupling_matrix,
+                policy_schedule,
             )
 
         joint_result = self.engine.integrate(derivative_fn, initial_state, time_grid)
@@ -117,6 +136,7 @@ class SimulationRunner:
         all_regions: list[str],
         all_params: dict[str, ModelParameters],
         coupling_matrix: dict[tuple[str, str], float],
+        policy_schedule: dict[str, PolicyIntervention] | None = None,
     ) -> np.ndarray:
         region_states = {
             region: state[index * 6 : (index + 1) * 6]
@@ -133,6 +153,7 @@ class SimulationRunner:
                     all_params,
                     coupling_matrix,
                     region_states,
+                    policy_schedule,
                 )
             )
         return np.concatenate(derivatives)
@@ -146,6 +167,7 @@ class SimulationRunner:
         all_params: dict[str, ModelParameters],
         coupling_matrix: dict[tuple[str, str], float],
         region_states: dict[str, np.ndarray] | None = None,
+        policy_schedule: dict[str, PolicyIntervention] | None = None,
     ) -> np.ndarray:
         """
         Compute derivatives dX/dt for coupled SEIHR model.
@@ -202,9 +224,14 @@ class SimulationRunner:
         # dX/dt: fossil dependency dynamics
         # Decreases with policy pressure (H -> X reduction)
         # Increases with transboundary pollution inflow
-        policy_pressure = params.lambda_rate * (H / N) if N > 0 else 0
+        intervention = policy_schedule.get(params.region) if policy_schedule else None
+        weight = intervention.active_weight(t) if intervention else 0.0
+        effective_kappa = params.kappa + weight * (intervention.kappa_boost if intervention else 0.0)
+        effective_lambda = params.lambda_rate + weight * (intervention.lambda_boost if intervention else 0.0)
+
+        policy_pressure = effective_lambda * (H / N) if N > 0 else 0
         pollution_inflow = transboundary_pollution * params.phi_transport
-        dX_dt = -params.kappa * X - policy_pressure + pollution_inflow
+        dX_dt = -effective_kappa * X - policy_pressure + pollution_inflow
         dX_dt = np.clip(dX_dt, -0.1, 0.1)  # Bound rate of change
         
         return np.array([dS_dt, dE_dt, dI_dt, dH_dt, dR_dt, dX_dt], dtype=np.float64)
