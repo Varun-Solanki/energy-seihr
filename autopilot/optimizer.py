@@ -89,7 +89,9 @@ class PolicyAutopilot:
         horizon_days: int,
         rng: np.random.Generator,
     ) -> list[dict[str, PolicyIntervention]]:
-        max_start = min(goal.max_start_day, max(0.0, float(horizon_days - 30)))
+        max_start = min(goal.max_start_day, max(1.0, float(horizon_days) * 0.5))
+        eff_max_ramp = min(goal.max_ramp_days, max(2.0, float(horizon_days) * 0.6))
+        eff_min_ramp = min(goal.min_ramp_days, max(1.0, eff_max_ramp * 0.4))
         n = goal.n_candidates
         schedules: list[dict[str, PolicyIntervention]] = []
 
@@ -98,7 +100,7 @@ class PolicyAutopilot:
             schedule: dict[str, PolicyIntervention] = {}
             for region in regions:
                 start_day = float(rng.uniform(goal.min_start_day, max(goal.min_start_day + 1.0, max_start)))
-                ramp_days = float(rng.uniform(goal.min_ramp_days, goal.max_ramp_days))
+                ramp_days = float(rng.uniform(eff_min_ramp, eff_max_ramp))
                 kappa_boost = float(rng.uniform(0.002, goal.max_kappa_boost))
                 lambda_boost = float(rng.uniform(0.0, goal.max_lambda_boost))
                 schedule[region] = PolicyIntervention(

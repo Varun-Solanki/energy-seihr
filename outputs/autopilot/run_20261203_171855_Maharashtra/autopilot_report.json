@@ -1,0 +1,188 @@
+{
+  "goal": {
+    "target_hospital_days_reduction": 0.25,
+    "disruption_weight": 0.25,
+    "n_candidates": 60,
+    "top_k": 5
+  },
+  "regions": [
+    "India_Maharashtra"
+  ],
+  "horizon_days": 365,
+  "baseline_final_x": {
+    "India_Maharashtra": 0.06877025885060693
+  },
+  "recommended_action_plan": [
+    {
+      "step": "1",
+      "region": "India_Maharashtra",
+      "start_date": "2025-01-05",
+      "full_rollout_date": "2025-01-20",
+      "start_day": "4",
+      "ramp_days": "14",
+      "pace": "Strong partial coal load reduction (~35-45% output cut, keeping units online)",
+      "health_trigger": "Moderate hospital-linked policy tightening",
+      "annual_fossil_cut_pct": "100%",
+      "summary": "Phase 1 (India_Maharashtra): Begin strong partial coal load reduction (~35-45% output cut, keeping units online) on 2025-01-05 (day 4), reach full speed by 2025-01-20 (14d ramp, ~100%/yr fossil-cut pace) with moderate hospital-linked policy tightening."
+    }
+  ],
+  "feasibility": {
+    "achievable": true,
+    "status": "ACHIEVABLE",
+    "summary": "Target (25.0%) is achievable: POL-022 delivers 78.8% median cut (robust in 100.0% of worlds).",
+    "suggestions": [
+      "Lock in early start_day so the health->policy feedback loop compounds before peak burden.",
+      "Monitor OpenAQ PM2.5 weekly during ramp-up to verify X(t) tracks the target trajectory."
+    ]
+  },
+  "plant_impact_brief": {
+    "India_Maharashtra": [
+      {
+        "plant_name": "Tiroda Thermal Power Project",
+        "city_or_district": "Gondia",
+        "total_mw": 3300.0,
+        "curtailed_mw": 1221.0,
+        "retained_mw": 2079.0,
+        "curtailment_pct": 37,
+        "unit_count": 5,
+        "annual_co2_mt": 17.62,
+        "technology": "supercritical",
+        "impact_summary": "Tiroda Thermal Power Project (3,300 MW, 5 units, 13 yrs old, 17.6 Mt CO2/yr) near Gondia: Keep 2,079 MW online for grid inertia and reduce output by ~37% (-1,221 MW) during high-PM2.5 windows (no full plant shutdown) starting day 4 to cut local/downwind PM2.5 (currently regional air-quality monitors). Pair with respiratory clinics and grid-worker reskilling in Gondia."
+      },
+      {
+        "plant_name": "Chandrapur Thermal Power Station",
+        "city_or_district": "Chandrapur",
+        "total_mw": 2920.0,
+        "curtailed_mw": 1080.0,
+        "retained_mw": 1840.0,
+        "curtailment_pct": 37,
+        "unit_count": 7,
+        "annual_co2_mt": 17.87,
+        "technology": "subcritical",
+        "impact_summary": "Chandrapur Thermal Power Station (2,920 MW, 7 units, 29 yrs old, 17.9 Mt CO2/yr) near Chandrapur: Keep 1,840 MW online for grid inertia and reduce output by ~37% (-1,080 MW) during high-PM2.5 windows (no full plant shutdown) starting day 4 to cut local/downwind PM2.5 (currently regional air-quality monitors). Pair with respiratory clinics and grid-worker reskilling in Chandrapur."
+      },
+      {
+        "plant_name": "Mauda power station",
+        "city_or_district": "Nabpur",
+        "total_mw": 2320.0,
+        "curtailed_mw": 858.0,
+        "retained_mw": 1462.0,
+        "curtailment_pct": 37,
+        "unit_count": 4,
+        "annual_co2_mt": 12.44,
+        "technology": "subcritical",
+        "impact_summary": "Mauda power station (2,320 MW, 4 units, 12 yrs old, 12.4 Mt CO2/yr) near Nabpur: Keep 1,462 MW online for grid inertia and reduce output by ~37% (-858 MW) during high-PM2.5 windows (no full plant shutdown) starting day 4 to cut local/downwind PM2.5 (currently regional air-quality monitors). Pair with respiratory clinics and grid-worker reskilling in Nabpur."
+      }
+    ]
+  },
+  "grid_alternatives": {
+    "India_Maharashtra": {
+      "curtailment_pct": 37,
+      "curtailed_mw": 3160.0,
+      "retained_coal_mw": 5380.0,
+      "replacement_options": [
+        "Hydro / Dam Dispatch (+790 MW): Increase hydro reservoir & pumped-storage dispatch during evening peak hours (existing regional hydro: 3,431 MW) to stabilize voltage.",
+        "Solar + 4h Battery Storage (+1,264 MW): Shift daytime household load to solar (existing: 8,989 MW) with utility BESS discharging into evening peak.",
+        "Wind + Bioenergy Firming (+632 MW): Expand wind scheduling (existing: 5,216 MW) and dispatchable bioenergy (existing: 2,984 MW).",
+        "Flexible Gas Peaking & Grid Import (+474 MW): Keep existing gas (3,207 MW) and interstate grid corridors on standby for sudden demand spikes."
+      ]
+    }
+  },
+  "ranked_policies": [
+    {
+      "rank": 1,
+      "policy_id": "POL-022",
+      "deterministic_reduction": 0.7752916778096686,
+      "disruption_cost": 0.7346484018264839,
+      "objective_score": 0.6704233290244979,
+      "robustness_score": 1.0,
+      "p10_reduction": 0.7171308771795945,
+      "p50_reduction": 0.7876784242853101,
+      "p90_reduction": 0.8038985606887113,
+      "schedule": {
+        "India_Maharashtra": {
+          "start_day": 4.1,
+          "ramp_days": 14.5,
+          "kappa_boost": 0.02945,
+          "lambda_boost": 0.03695
+        }
+      }
+    },
+    {
+      "rank": 2,
+      "policy_id": "POL-055",
+      "deterministic_reduction": 0.7065888542656189,
+      "disruption_cost": 0.8066180365296802,
+      "objective_score": 0.5734226732730416,
+      "robustness_score": 1.0,
+      "p10_reduction": 0.627354751421583,
+      "p50_reduction": 0.7054792341071917,
+      "p90_reduction": 0.7575088420257926,
+      "schedule": {
+        "India_Maharashtra": {
+          "start_day": 23.6,
+          "ramp_days": 17.3,
+          "kappa_boost": 0.03725,
+          "lambda_boost": 0.03181
+        }
+      }
+    },
+    {
+      "rank": 3,
+      "policy_id": "POL-052",
+      "deterministic_reduction": 0.6351405057201606,
+      "disruption_cost": 0.478622602739726,
+      "objective_score": 0.5732559308932532,
+      "robustness_score": 1.0,
+      "p10_reduction": 0.5743958263140636,
+      "p50_reduction": 0.6250022478864867,
+      "p90_reduction": 0.647363681223671,
+      "schedule": {
+        "India_Maharashtra": {
+          "start_day": 2.5,
+          "ramp_days": 26.1,
+          "kappa_boost": 0.00701,
+          "lambda_boost": 0.05421
+        }
+      }
+    },
+    {
+      "rank": 4,
+      "policy_id": "POL-032",
+      "deterministic_reduction": 0.6170293648773384,
+      "disruption_cost": 0.427442808219178,
+      "objective_score": 0.5652230675541446,
+      "robustness_score": 1.0,
+      "p10_reduction": 0.5676714596670159,
+      "p50_reduction": 0.6196320908554773,
+      "p90_reduction": 0.6466572322984998,
+      "schedule": {
+        "India_Maharashtra": {
+          "start_day": 7.5,
+          "ramp_days": 48.0,
+          "kappa_boost": 0.01453,
+          "lambda_boost": 0.01156
+        }
+      }
+    },
+    {
+      "rank": 5,
+      "policy_id": "POL-018",
+      "deterministic_reduction": 0.6131722448435944,
+      "disruption_cost": 0.43431472602739724,
+      "objective_score": 0.5590694000632843,
+      "robustness_score": 1.0,
+      "p10_reduction": 0.5677165282164994,
+      "p50_reduction": 0.6103002761533848,
+      "p90_reduction": 0.6316877697260409,
+      "schedule": {
+        "India_Maharashtra": {
+          "start_day": 5.5,
+          "ramp_days": 43.2,
+          "kappa_boost": 0.01015,
+          "lambda_boost": 0.03268
+        }
+      }
+    }
+  ]
+}

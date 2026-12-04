@@ -313,3 +313,9 @@ def test_natural_language_goal_parser() -> None:
     assert q4.target_reduction == 0.12
     assert q4.horizon_days == 270
     assert q4.goal_metric == "pollution"
+
+    q5 = parse_natural_language_goal("reduce pollution in mumbai by 7% in 14 days")
+    assert q5.regions == ["India_Maharashtra"]
+    assert q5.target_reduction == 0.07
+    assert q5.horizon_days == 14
+    assert q5.goal_metric == "pollution"

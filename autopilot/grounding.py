@@ -174,7 +174,7 @@ class DynamicScenarioBuilder:
         defaults = init_data["defaults"]
         ind_records_path = self.root / "data" / "processed" / "ind_normalized_records.jsonl"
 
-        start = date(2025, 1, 1)
+        start = date.today()
         end = start + timedelta(days=horizon_days - 1)
 
         estimator = None

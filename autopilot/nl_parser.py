@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 import json
 from pathlib import Path
 import re
@@ -140,18 +141,22 @@ def parse_natural_language_goal(
     horizon_days = 365
     yr_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:years?|yrs?)\b", low)
     mo_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:months?|mos?)\b", low)
+    wk_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:weeks?|wks?)\b", low)
     day_match = re.search(r"(\d+)\s*days?\b", low)
     cal_yr_match = re.search(r"\bby\s*(202[6-9]|203\d)\b", low)
 
     if yr_match:
-        horizon_days = max(30, int(round(float(yr_match.group(1)) * 365)))
+        horizon_days = max(7, int(round(float(yr_match.group(1)) * 365)))
     elif mo_match:
-        horizon_days = max(30, int(round(float(mo_match.group(1)) * 30)))
+        horizon_days = max(7, int(round(float(mo_match.group(1)) * 30)))
+    elif wk_match:
+        horizon_days = max(7, int(round(float(wk_match.group(1)) * 7)))
     elif day_match:
-        horizon_days = max(30, int(day_match.group(1)))
+        horizon_days = max(7, int(day_match.group(1)))
     elif cal_yr_match:
         target_yr = int(cal_yr_match.group(1))
-        horizon_days = max(365, min(1825, (target_yr - 2025) * 365))
+        today = date.today()
+        horizon_days = max(30, min(1825, (target_yr - today.year) * 365 or 365))
 
     # 4. Extract disruption preference
     if any(w in low for w in ("minimal disruption", "low disruption", "gentle", "gradual", "minimum disruption")):
